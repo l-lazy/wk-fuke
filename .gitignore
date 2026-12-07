@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+build/
+*.spec
+.wkwork/
+projects/*
+!projects/.keep
+报告/*
+!报告/.keep
+_t.py
