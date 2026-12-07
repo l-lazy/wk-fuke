@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wk-复刻 · 分析 / 复刻 / 多平台接入</title>
+<style>
+  :root{
+    --bg:#0b0f12; --card:#121a20; --card2:#162028; --line:#1f2c35;
+    --ink:#e6eef3; --muted:#8ba0ae; --dim:#5f7381;
+    --teal:#2dd4bf; --teal2:#14b8a6; --ok:#34d399; --err:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:radial-gradient(1200px 600px at 50% -10%, #12202a 0%, #0b0f12 60%) fixed;
+    color:var(--ink);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+    background:rgba(11,15,18,.86);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+  .top{display:flex;align-items:center;gap:12px;height:62px}
+  .logo{font-weight:700;font-size:17px;letter-spacing:.3px}
+  .logo b{color:var(--teal)}
+  .pill{font-size:12px;padding:3px 10px;border-radius:999px;background:#152028;border:1px solid var(--line);color:#a9bcc8}
+  .pill b{color:var(--teal);font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:5px;box-shadow:0 0 8px var(--ok)}
+  .dot.off{background:#43525c;box-shadow:none}
+  nav{display:flex;gap:4px;border-top:1px solid var(--line)}
+  nav button{border:0;background:none;padding:12px 15px;font-size:13.5px;color:var(--muted);cursor:pointer;
+    border-bottom:2px solid transparent;font-weight:500}
+  nav button.on{color:var(--teal);border-bottom-color:var(--teal)}
+  main{padding:22px 0 70px}
+  .panel{display:none}.panel.on{display:block}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:0 10px 24px -18px #000}
+  .card h3{margin:0 0 4px;font-size:15px}
+  .card p.sub{margin:0 0 14px;color:var(--muted);font-size:12.5px}
+  label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 6px}
+  input[type=text],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+    font:13.5px/1.55 ui-monospace,Consolas,"Microsoft YaHei",monospace;background:#0a1014;color:var(--ink)}
+  input:focus,textarea:focus{outline:none;border-color:#2a6f68;box-shadow:0 0 0 3px #0f3f3a55}
+  textarea{resize:vertical;min-height:96px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  button.btn{background:linear-gradient(180deg,#2dd4bf,#14b8a6);color:#03211e;border:0;padding:9px 18px;
+    border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -12px #2dd4bf}
+  button.btn:hover{filter:brightness(1.08)}
+  button.btn:disabled{opacity:.5;cursor:default;filter:none}
+  button.ghost{background:#101a20;color:#c9d8e2;border:1px solid var(--line);padding:8px 13px;border-radius:9px;
+    font-size:12.5px;cursor:pointer}
+  button.ghost:hover{border-color:#2a3a45;background:#14202a}
+  button.tiny{background:none;border:1px solid var(--line);color:var(--muted);border-radius:7px;
+    padding:3px 9px;font-size:11.5px;cursor:pointer}
+  button.tiny:hover{color:var(--teal);border-color:#2a6f68}
+  .hint{font-size:12px;color:var(--muted)}
+  code{background:#0e2622;color:#7fe6d8;padding:1px 6px;border-radius:5px;font-size:12px;
+    font-family:ui-monospace,Consolas,monospace}
+  pre{background:#080d10;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;
+    color:#c8d8e2;font:12.5px/1.6 ui-monospace,Consolas,monospace;max-height:440px;white-space:pre-wrap;word-break:break-word}
+  .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:8px}
+  .chk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;background:#0d1418;cursor:pointer;transition:.15s}
+  .chk:hover{border-color:#2a3a45}
+  .chk.on{border-color:#2a6f68;background:#0f2320}
+  .chk input{margin-top:3px;accent-color:var(--teal)}
+  .chk b{font-size:13px;font-weight:600}
+  .chk span{display:block;font-size:11.5px;color:var(--dim);line-height:1.45}
+  .bar{height:6px;background:#0a1014;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#14b8a6,#5eead4);transition:.3s}
+  .steps{list-style:none;margin:8px 0 0;padding:0}
+  .steps li{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed #17242c;font-size:12.5px}
+  .steps li:last-child{border:0}
+  .steps .t{width:176px;flex:none;color:var(--dim);font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+  .ok{color:var(--ok);font-weight:700}.no{color:var(--err);font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px}
+  .client{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#0f171c;display:flex;flex-direction:column;gap:8px}
+  .client.reg{border-color:#1f5a52;background:linear-gradient(180deg,#0f2320,#0d161a)}
+  .client .name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
+  .ava{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;
+    color:#03211e;background:linear-gradient(180deg,#5eead4,#14b8a6)}
+  .client .path{font-size:11px;color:var(--dim);word-break:break-all;line-height:1.4;min-height:30px}
+  .tag{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .tag.reg{color:#7fe6d8;border-color:#1f5a52;background:#0f2320}
+  .tag.inst{color:#fcd34d;border-color:#4a3a12;background:#1c1608}
+  .tag.prompt{color:#93c5fd;border-color:#1e3a5f;background:#0d1a26}
+  .toast{position:fixed;right:22px;bottom:22px;background:#12222a;color:#dff5f1;border:1px solid #24534d;
+    padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;
+    pointer-events:none;z-index:99}
+  .toast.on{opacity:1;transform:none}
+  .sp{width:14px;height:14px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;
+    display:inline-block;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .flow{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin:0 0 12px}
+  .flow span{background:#0f171c;border:1px solid var(--line);border-radius:7px;padding:3px 10px;color:#a9bcc8;
+    font-family:ui-monospace,Consolas,monospace}
+  ol.tips{margin:0;padding-left:20px;font-size:13px;color:#b9c9d4}
+  ol.tips li{margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="logo">wk-<b>复刻</b></div>
+    <span class="pill"><span class="dot" id="dot"></span><b id="eng">连接中…</b></span>
+    <span class="pill">工具 <b id="ntools">–</b></span>
+    <span class="pill">已接入 <b id="nclients">–</b>/17</span>
+    <div style="flex:1"></div>
+    <button class="ghost" onclick="openPath('.')">打开程序目录</button>
+  </div>
+  <div class="wrap">
+    <nav>
+      <button class="on" data-p="p1">① 分析 / 批量分析</button>
+      <button data-p="p2">② 复刻</button>
+      <button data-p="p3">③ 接入 AI（17 个）</button>
+      <button data-p="p4">④ 命令台</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel on" id="p1">
+    <div class="card">
+      <h3>要分析什么</h3>
+      <p class="sub">一行一个。exe / dll / 文件夹 / APK / 网址都行，丢多个进来就是批量分析。</p>
+      <textarea id="targets" placeholder="D:\Games\A\A.exe
+C:\Users\me\Desktop\app.apk
+https://example.com"></textarea>
+    </div>
+
+    <div class="card">
+      <h3>勾你要的分析项</h3>
+      <p class="sub">默认已勾 3 项，够用就别改。勾得越多越慢。</p>
+      <div class="checks" id="checks"></div>
+      <div class="row">
+        <button class="btn" id="btnRun" onclick="startBatch()">开始分析</button>
+        <button class="ghost" onclick="selectDefaults()">恢复默认</button>
+        <span class="hint" id="runHint"></span>
+      </div>
+      <div class="bar" style="margin-top:14px"><i id="bar"></i></div>
+    </div>
+
+    <div class="card" id="jobCard" style="display:none">
+      <h3 id="jobTitle">分析进度</h3>
+      <p class="sub" id="jobSub"></p>
+      <div id="results"></div>
+      <div class="row" id="mergedRow" style="display:none">
+        <button class="ghost" onclick="openPath(state.merged)">打开合并报告</button>
+        <button class="ghost" onclick="copy(state.merged)">复制合并报告路径</button>
+        <button class="ghost" onclick="copyDigest()">复制结果摘要给 AI</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="p2">
+    <div class="card">
+      <h3>复刻：先分析，再出任务书</h3>
+      <p class="sub">程序负责看清目标、整理证据、写任务书；代码交给你正在用的 AI 写，所以不需要 API Key。</p>
+      <label>原目标（路径或网址）</label>
+      <input id="btarget" type="text" placeholder="D:\Games\SomeGame  或  https://example.com">
+      <div style="height:10px"></div>
+      <label>你想要什么（一句话）</label>
+      <textarea id="breq" placeholder="例：复刻它的全部界面和操作流程，用 Python + tkinter 做成单文件程序，能读写本地 json 存档"></textarea>
+      <div class="row">
+        <button class="btn" id="btnBuild" onclick="build()">生成重建任务书</button>
+        <span class="hint" id="agentLine"></span>
+      </div>
+    </div>
+    <div class="card" id="buildOut" style="display:none">
+      <h3>任务书已生成</h3>
+      <div class="hint" id="buildMeta"></div>
+      <div class="row">
+        <button class="ghost" onclick="openPath(state.project)">打开项目文件夹</button>
+        <button class="ghost" onclick="openPath(state.brief)">打开 BRIEF.md</button>
+        <button class="ghost" onclick="copy(state.prompt)">复制给模型的提示词</button>
+      </div>
+      <h3 style="margin:16px 0 6px">提示词（复制给任意 AI）</h3>
+      <pre id="promptBox"></pre>
+    </div>
+  </section>
+
+  <section class="panel" id="p3">
+    <div class="card">
+      <h3>接入所有 AI 客户端</h3>
+      <p class="sub">程序自动改各客户端的 MCP 配置（改前先备份）。点一次「全部接入」，已安装的都接上，然后重启对应客户端即可。</p>
+      <div class="row">
+        <button class="btn" id="btnAll" onclick="installAll()">一键接入全部（已安装的）</button>
+        <button class="ghost" onclick="loadClients()">刷新状态</button>
+        <span class="hint" id="clientHint"></span>
+      </div>
+    </div>
+    <div class="grid" id="clients"></div>
+    <div class="card">
+      <h3>只能对话的客户端</h3>
+      <p class="sub">DeepSeek Harness、豆包这类没有 MCP 的，用「它出指令 → 你粘到命令台」的方式，效果一样。</p>
+      <div class="row">
+        <button class="ghost" onclick="copy(promptFor('deepseek'))">复制 DeepSeek 开场白</button>
+        <button class="ghost" onclick="copy(promptFor('doubao'))">复制豆包开场白</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="p4">
+    <div class="card">
+      <h3>命令台</h3>
+      <p class="sub">接受 <code>wk &lt;工具&gt; &lt;参数&gt;</code>（<code>dk</code> 前缀也认）。示例：</p>
+      <div class="flow">
+        <span>wk core-target-open {"path":"D:\\x.exe"}</span>
+        <span>wk native-strings-find http</span>
+        <span>wk tools 字符串</span>
+      </div>
+      <input id="cmdline" type="text" placeholder='wk core-target-triage {"path":"D:\\x.exe"}'>
+      <div class="row">
+        <button class="btn" id="btnCmd" onclick="runCmd()">执行</button>
+        <button class="ghost" onclick="copy(lastOut)">复制回显</button>
+        <span class="hint">执行完自动进剪贴板，直接贴回对话</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>回显</h3>
+      <pre id="cmdOut">（空）</pre>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {merged:null, project:null, brief:null, prompt:"", job:null, checks:[], results:[]};
+let lastOut = "";
+
+function toast(t){
+  const el = document.getElementById('toast');
+  el.textContent = t; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 1700);
+}
+async function api(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body||{})});
+  return await r.json();
+}
+async function copy(t){
+  try{ await navigator.clipboard.writeText(t || ''); toast('已复制'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = t || '';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    toast('已复制');
+  }
+}
+function openPath(p){
+  if(!p){ toast('没有可打开的路径'); return; }
+  api('/api/open', {path:p}).then(r=>{ if(!r.ok) toast(r.error || '打不开'); });
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ---------- 分析项 ---------- */
+async function loadChecks(){
+  const r = await api('/api/checks', {});
+  state.checks = r.checks || [];
+  document.getElementById('checks').innerHTML = state.checks.map(c =>
+    '<label class="chk ' + (c.default ? 'on' : '') + '" data-id="' + c.id + '">' +
+      '<input type="checkbox" ' + (c.default ? 'checked' : '') + ' onchange="toggleChk(this)">' +
+      '<div><b>' + esc(c.label) + '</b><span>' + esc(c.desc) + '</span></div></label>'
+  ).join('');
+}
+function toggleChk(inp){ inp.closest('.chk').classList.toggle('on', inp.checked); }
+function selectDefaults(){
+  document.querySelectorAll('#checks .chk').forEach(el=>{
+    const c = state.checks.find(x=>x.id === el.dataset.id);
+    const on = !!(c && c.default);
+    el.classList.toggle('on', on);
+    el.querySelector('input').checked = on;
+  });
+}
+function picked(){
+  return [...document.querySelectorAll('#checks .chk')]
+    .filter(el=>el.querySelector('input').checked).map(el=>el.dataset.id);
+}
+
+/* ---------- 批量分析 ---------- */
+async function startBatch(){
+  const raw = document.getElementById('targets').value.trim();
+  if(!raw){ toast('先填目标路径'); return; }
+  const targets = raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const checks = picked();
+  if(!checks.length){ toast('至少勾一项'); return; }
+
+  const btn = document.getElementById('btnRun');
+  btn.disabled = true; btn.innerHTML = '<span class="sp"></span>分析中…';
+  document.getElementById('jobCard').style.display = 'block';
+  document.getElementById('mergedRow').style.display = 'none';
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('jobTitle').textContent = '分析进度 0/' + targets.length;
+  document.getElementById('jobSub').textContent = '正在启动…';
+  document.getElementById('bar').style.width = '3%';
+
+  try{
+    const r = await api('/api/batch', {targets, checks});
+    if(!r.ok){ toast(r.error || '启动失败'); return; }
+    state.job = r.job;
+    pollJob();
+  }catch(e){ toast(String(e)); }
+  finally{ btn.disabled = false; btn.textContent = '开始分析'; }
+}
+
+async function pollJob(){
+  const r = await api('/api/job', {id: state.job});
+  if(!r.ok){ toast('任务丢失'); return; }
+  const pct = Math.max(3, Math.round(r.done / Math.max(1, r.total) * 100));
+  document.getElementById('bar').style.width = pct + '%';
+  document.getElementById('jobTitle').textContent = '分析进度 ' + r.done + '/' + r.total;
+  document.getElementById('jobSub').textContent = r.status === 'done'
+    ? '全部完成' + (r.merged ? '，合并报告已生成' : '')
+    : '正在处理：' + (r.current || '');
+  state.results = r.results || [];
+  renderResults();
+  if(r.status === 'running'){ setTimeout(pollJob, 1200); return; }
+  state.merged = r.merged || null;
+  if(r.merged){
+    document.getElementById('mergedRow').style.display = 'flex';
+    document.getElementById('bar').style.width = '100%';
+  }
+  toast(r.status === 'done' ? '分析完成' : ('任务出错：' + (r.error || '')));
+}
+
+function renderResults(){
+  document.getElementById('results').innerHTML = state.results.map((r, i)=>{
+    const steps = r.steps || [];
+    const ok = steps.filter(s=>s.ok).length;
+    const rows = steps.map(s =>
+      '<li><span class="t ' + (s.ok ? 'ok' : 'no') + '">' + (s.ok ? '✓ ' : '✗ ') + esc(s.tool) + '</span>' +
+      '<span>' + esc(s.label) + ' <span class="tag">' + s.chars + ' 字符</span></span></li>').join('');
+    return '<div class="card" style="margin:12px 0;padding:14px 16px">' +
+      '<div class="row" style="margin:0 0 6px"><b>' + (i+1) + '. ' + esc(r.target) + '</b>' +
+      '<span class="tag ' + (r.ok ? 'reg' : '') + '">' + (r.ok ? '成功' : '失败') + '</span>' +
+      '<span class="hint">' + ok + '/' + steps.length + ' 步</span>' +
+      (r.report ? '<button class="tiny" onclick="openResult(' + i + ')">打开报告</button>' : '') +
+      '</div>' +
+      (r.ok ? '<ul class="steps">' + rows + '</ul>' : '<div class="no">' + esc(r.error || '失败') + '</div>') +
+      '</div>';
+  }).join('');
+}
+function openResult(i){
+  const r = state.results[i];
+  if(r && r.report) openPath(r.report);
+}
+
+function copyDigest(){
+  const lines = ['wk-复刻 分析结果（本机实测输出，可直接作为依据）', ''];
+  state.results.forEach((r, i)=>{
+    lines.push(`${i+1}. 目标：${r.target}`);
+    if(!r.ok){ lines.push(`   失败：${r.error||''}`); return; }
+    (r.steps||[]).forEach(s=>lines.push(`   ${s.ok?'[完成]':'[失败]'} ${s.label}（${s.tool}，${s.chars} 字符）`));
+    if(r.report) lines.push(`   报告：${r.report}`);
+    lines.push('');
+  });
+  if(state.merged) lines.push('合并报告：' + state.merged);
+  copy(lines.join('\n'));
+}
+
+/* ---------- 复刻 ---------- */
+async function build(){
+  const t = document.getElementById('btarget').value.trim();
+  const q = document.getElementById('breq').value.trim();
+  if(!t || !q){ toast('目标和需求都要填'); return; }
+  const btn = document.getElementById('btnBuild');
+  btn.disabled = true; btn.innerHTML = '<span class="sp"></span>分析并生成…';
+  try{
+    const r = await api('/api/build', {target: t, request: q});
+    if(!r.ok){ toast(r.error || '失败'); return; }
+    state.project = r.project; state.brief = r.brief; state.prompt = r.prompt;
+    document.getElementById('buildOut').style.display = 'block';
+    document.getElementById('buildMeta').innerHTML =
+      '项目目录：<code>' + esc(r.project) + '</code><br>任务书：<code>' + esc(r.brief) + '</code>';
+    document.getElementById('promptBox').textContent = r.prompt;
+  }catch(e){ toast(String(e)); }
+  finally{ btn.disabled = false; btn.textContent = '生成重建任务书'; }
+}
+
+/* ---------- 客户端 ---------- */
+const AVA = { 'workbuddy-cn':'W','workbuddy-intl':'W','codebuddy':'C','claude':'C','cursor':'C',
+  'windsurf':'W','trae':'T','cline':'C','gemini':'G','qwen':'Q','iflow':'I','copilot':'G',
+  'zcode':'Z','opencode':'O','codex':'X','dsh':'D','doubao':'豆' };
+
+async function loadClients(){
+  const r = await api('/api/clients', {});
+  if(!r.ok) return;
+  document.getElementById('nclients').textContent = r.registered;
+  document.getElementById('clientHint').textContent =
+    '共 ' + r.count + ' 个，已安装 ' + r.installed + '，已接入 ' + r.registered;
+  document.getElementById('clients').innerHTML = (r.clients || []).map(c=>{
+    let tag = '<span class="tag">未安装</span>';
+    if(c.kind === 'prompt') tag = '<span class="tag prompt">对话型</span>';
+    else if(c.registered) tag = '<span class="tag reg">已接入</span>';
+    else if(c.installed) tag = '<span class="tag inst">未接入</span>';
+
+    let btn;
+    if(c.kind === 'prompt') btn = '<button class="tiny" onclick="copy(promptFor(\'' + c.id + '\'))">复制提示词</button>';
+    else if(!c.installed) btn = '<button class="tiny" disabled>未安装</button>';
+    else if(c.registered) btn = '<button class="tiny" onclick="uninstallClient(\'' + c.id + '\')">取消接入</button>';
+    else btn = '<button class="tiny" onclick="installClient(\'' + c.id + '\')">一键接入</button>';
+
+    return '<div class="client ' + (c.registered ? 'reg' : '') + '">' +
+      '<div class="name"><span class="ava">' + (AVA[c.id] || '?') + '</span>' + esc(c.name) + ' ' + tag + '</div>' +
+      '<div class="path">' + esc(c.path || '（只在对话里用，没有配置文件）') + '</div>' +
+      '<div class="row" style="margin:0"><span class="hint">' + esc(c.note || '') + '</span>' +
+      '<div style="flex:1"></div>' + btn + '</div></div>';
+  }).join('');
+}
+async function installClient(id){
+  const r = await api('/api/clients/install', {id});
+  if(!r.ok){ toast(r.error || '接入失败'); return; }
+  toast('已写入，重启该客户端生效');
+  loadClients();
+}
+async function uninstallClient(id){
+  const r = await api('/api/clients/uninstall', {id});
+  if(!r.ok){ toast(r.error || '失败'); return; }
+  toast('已移除'); loadClients();
+}
+async function installAll(){
+  const btn = document.getElementById('btnAll');
+  btn.disabled = true; btn.innerHTML = '<span class="sp"></span>接入中…';
+  try{
+    const r = await api('/api/clients/install-all', {});
+    if(!r.ok){ toast(r.error || '失败'); return; }
+    toast('已接入 ' + r.installed.length + ' 个，跳过 ' + r.skipped.length + ' 个');
+    loadClients();
+  }finally{ btn.disabled = false; btn.textContent = '一键接入全部（已安装的）'; }
+}
+
+/* ---------- 提示词 ---------- */
+function promptFor(id){
+  const tools = [
+    '常用工具（共 323 个）：',
+    'wk core-target-open {"path":"<绝对路径>"}    打开目标',
+    'wk core-target-triage {"path":"<绝对路径>"}  判定：格式/架构/语言/是否加壳',
+    'wk core-overview-show {}                     结构总览',
+    'wk native-strings-find {"pattern":"http"}    搜字符串',
+    'wk native-functions-list {"limit":60}        列函数',
+    'wk android-package-show {"path":"<apk>"}     APK 清单/权限/组件',
+    'wk core-evidence-show {"detail":"summary"}   证据台账',
+    'wk tools <关键词>                            搜工具名'
+  ].join('\n');
+  return '你现在是我的逆向 / 软件结构分析助手，配合本机的 wk-复刻 引擎工作。\n\n' +
+    '规则：\n' +
+    '1. 你不能直接访问我的电脑。需要信息时只输出一行指令：wk <工具名> <JSON参数>\n' +
+    '   例：wk core-target-open {"path":"D:\\\\Games\\\\A.exe"}\n' +
+    '2. 我执行后把回显贴回来，你据此继续；每次最多一条指令。\n' +
+    '3. 不要 API Key，不要安装东西，不编造回显里没有的哈希/地址/数字。\n' +
+    '4. 结论必须有回显依据，否则标「待验证」。\n\n' + tools +
+    '\n\n先问我：目标绝对路径是什么？要解决什么问题？';
+}
+
+/* ---------- 命令台 ---------- */
+async function runCmd(){
+  const line = document.getElementById('cmdline').value.trim();
+  if(!line){ toast('先输入指令'); return; }
+  const btn = document.getElementById('btnCmd');
+  btn.disabled = true; btn.innerHTML = '<span class="sp"></span>';
+  try{
+    const r = await api('/api/cmd', {line});
+    lastOut = r.ok ? r.text : ('错误：' + (r.error || ''));
+    document.getElementById('cmdOut').textContent = lastOut;
+    copy(lastOut);
+  }catch(e){
+    lastOut = '错误：' + e;
+    document.getElementById('cmdOut').textContent = lastOut;
+  }finally{ btn.disabled = false; btn.textContent = '执行'; }
+}
+
+/* ---------- 初始化 ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); document.getElementById(b.dataset.p).classList.add('on');
+});
+
+(async function(){
+  try{
+    const h = await (await fetch('/api/health')).json();
+    document.getElementById('eng').textContent = h.engine_ready ? '引擎就绪' : '引擎未就绪';
+    document.getElementById('dot').className = 'dot' + (h.engine_ready ? '' : ' off');
+    document.getElementById('ntools').textContent = h.tools;
+  }catch(e){ document.getElementById('eng').textContent = '服务未响应'; }
+  loadChecks(); loadClients();
+  try{
+    const a = await api('/api/agents', {});
+    document.getElementById('agentLine').textContent = (a.backends || []).length
+      ? '本机编码代理：' + a.backends.join(' / ') + '（可用于自动写代码）'
+      : '本机编码代理：未配置 —— 用提示词交给任意 AI 写代码，效果一样';
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
